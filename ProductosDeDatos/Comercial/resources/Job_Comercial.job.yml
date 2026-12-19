@@ -1,0 +1,59 @@
+resources:
+  jobs:
+    Job_Comercial:
+      name: Job_Comercial
+      email_notifications:
+        on_failure:
+          - estebanparrag11@gmail.com
+      schedule:
+        quartz_cron_expression: 0 0 6 * * ?
+        timezone_id: America/Bogota
+        pause_status: UNPAUSED
+      tasks:
+        - task_key: Bronce
+          notebook_task:
+            notebook_path: /Workspace/Users/estebanp1120@gmail.com/G19-Databricks-GIT/ProductosDeDatos/Comercial/resources/notebook/notebook/1.Nb_Bronce_Comercial
+            source: WORKSPACE
+        - task_key: Hay_Archivos
+          depends_on:
+            - task_key: Bronce
+          condition_task:
+            op: GREATER_THAN
+            left: "{{tasks.Bronce.values.archivos_cargados}}"
+            right: "0"
+        - task_key: Plata_Clientes
+          depends_on:
+            - task_key: Hay_Archivos
+              outcome: "true"
+          notebook_task:
+            notebook_path: /Workspace/Users/estebanp1120@gmail.com/G19-Databricks-GIT/ProductosDeDatos/Comercial/resources/notebook/notebook/2.1.Nb_Plata_Clientes_SCD2
+            source: WORKSPACE
+        - task_key: Plata_Productos
+          depends_on:
+            - task_key: Hay_Archivos
+              outcome: "true"
+          notebook_task:
+            notebook_path: /Workspace/Users/estebanp1120@gmail.com/G19-Databricks-GIT/ProductosDeDatos/Comercial/resources/notebook/notebook/2.2.Nb_Plata_Productos_SCD2
+            source: WORKSPACE
+        - task_key: Plata_Ventas
+          depends_on:
+            - task_key: Plata_Productos
+            - task_key: Plata_Clientes
+          notebook_task:
+            notebook_path: /Workspace/Users/estebanp1120@gmail.com/G19-Databricks-GIT/ProductosDeDatos/Comercial/resources/notebook/notebook/2.3.Nb_Plata_Ventas
+            source: WORKSPACE
+        - task_key: Oro
+          depends_on:
+            - task_key: Plata_Ventas
+          notebook_task:
+            notebook_path: /Workspace/Users/estebanp1120@gmail.com/G19-Databricks-GIT/ProductosDeDatos/Comercial/resources/notebook/notebook/3.Nb_Oro_Comercial
+            source: WORKSPACE
+      queue:
+        enabled: true
+      parameters:
+        - name: catalogo
+          default: comercial
+        - name: volumen
+          default: archivos
+      performance_target: PERFORMANCE_OPTIMIZED
+      parent_path: /Workspace/Users/estebanp1120@gmail.com
